@@ -14,16 +14,16 @@ loader=DataLoader(train_data, batch_size=64, shuffle=True)
 
 #每运行一次next拿到的数据都不相同!!!!!images表示的是图片本身,labels是图片上的数字(正确答案)
 images, labels=next(iter(loader))
-print("图片的批次形状: ",images.shape)
-print("标签批次形状:",labels.shape)
-print("前10个标签:",labels[:10])
+print("图片的批次形状: ",images.shape) ##[批大小,通道,高,宽]
+print("标签批次形状:",labels.shape)   ##256张图对应的正确答案
+print("前10个标签:",labels[:10])         
 
 import torch.nn as nn
 import torch.nn.functional as F
 
 """
 nn.Linear(a,b):a代表输入的特征量,b代表处理这些数据的神经元数量
-x.view(-1,n):n在某种程度上可以说只要能被总元素数整除,比如此例中总元素数是64*28*28
+x.view(-1,n):n在某种程度上可以说只要能被总元素数整除,比如此例中每批次总元素数是64*28*28
 """
 class Net(nn.Module):
     def __init__(self):
@@ -66,3 +66,44 @@ for i in range(1):
            print(f"第{batch_idx}批,loss={loss.item():.4f}")
     t1=time.perf_counter()
     print(f"完成一轮需要{t1-t0:.5f}秒的时间")
+
+
+####测试模型准确率
+test_data=datasets.MNIST(
+    root='data',
+    train=False,
+    download=True,
+    transform=transforms.ToTensor()
+)
+
+loader2=DataLoader(test_data,batch_size=64,shuffle=True)
+
+right=0;
+sum=0;
+with torch.no_grad():
+    for images,labels in loader2:
+        output=model(images)
+        loss=output.argmax(dim=1)
+        right+=(loss==labels).sum().item()
+        sum+=len(labels)
+
+print(f"测试集准确率:{right/sum:.2%}")
+
+m=nn.CrossEntropyLoss()
+t0=time.perf_counter()
+for i in range(1,4):
+    t_wait=0.00
+    t_total=0.00
+    for images,labels in loader:
+        t1=time.perf_counter()
+        t_wait+=t1-t0
+        output=model(images)
+        loss=m(output,labels)
+        s.zero_grad()
+        loss.backward()
+        s.step()
+        t2=time.perf_counter()
+        t_total+=t2-t1
+        t0=time.perf_counter()
+    print(f"完成一轮,加载数据的时间是{t_wait:.4f}秒,计算预测的时间是{t_total:.4f}秒")
+    
