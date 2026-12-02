@@ -1,6 +1,9 @@
 import torch
 from torch.utils.data import DataLoader
 from torchvision import datasets,transforms
+import time 
+import torch.nn as nn
+import torch.nn.functional as F
 
 train_data=datasets.MNIST(
     root="data",   #下载到哪里
@@ -113,10 +116,11 @@ for i in range(1,5):
 print(f"完成一轮,加载数据的平均时间是{sum(t_data)/4:.4f},模型预测的平均时间是{sum(t_pre)/4:.4f}")
 
 #测量batch_size对加载数据时间的影响
-loader_test=DataLoader(train_data,batch_size=256,shuffle=True)
+loader_test=DataLoader(train_data,batch_size=148,shuffle=True)
 t=[]
 for i in range(1,5):
     t_wait=0.0
+    t0=time.perf_counter()
     for images,lables in loader_test:
          t1=time.perf_counter()
          t_wait+=t1-t0
